@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "minecraftguide",
+  "version": "${version}",
+  "name": "MineCraft Guide",
+  "description": "An in-game guide mod for Minecraft 26.3.",
+  "authors": ["You"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.minecraftguide.MineCraftGuide"
+    ],
+    "client": [
+      "com.example.minecraftguide.MineCraftGuideClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
