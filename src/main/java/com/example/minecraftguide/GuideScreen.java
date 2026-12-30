@@ -1,7 +1,7 @@
 package com.example.minecraftguide;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -9,8 +9,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +33,6 @@ public class GuideScreen extends Screen {
         int centerX = this.width / 2;
         int topY = 28;
 
-        // Tab buttons
         this.addRenderableWidget(Button.builder(Component.literal("Obtain"), b -> switchTab(Tab.OBTAIN))
                 .bounds(centerX - 165, topY, 78, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Recipes"), b -> switchTab(Tab.CRAFTING))
@@ -45,7 +42,6 @@ public class GuideScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Farms"), b -> switchTab(Tab.FARMS))
                 .bounds(centerX + 84, topY, 78, 20).build());
 
-        // Search box
         this.searchBox = new EditBox(this.font, centerX - 165, topY + 26, 327, 18, Component.literal("Search..."));
         this.searchBox.setHint(Component.literal("Search item, recipe, potion, or farm..."));
         this.searchBox.setResponder(text -> {
@@ -54,7 +50,6 @@ public class GuideScreen extends Screen {
         });
         this.addRenderableWidget(this.searchBox);
 
-        // Close button
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
                 .bounds(centerX - 50, this.height - 28, 100, 20).build());
 
@@ -125,42 +120,35 @@ public class GuideScreen extends Screen {
     private void buildRecipeLines(String query) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
-            displayLines.add("§cJoin a world to load live crafting & smelting recipes!");
+            displayLines.add("§cJoin a world to view survival item & recipe hints!");
             return;
         }
 
         int count = 0;
-        for (RecipeHolder<?> holder : mc.level.recipeAccess().getRecipes()) {
-            String recipeId = holder.id().location().toString();
-            String typeName = getReadableRecipeType(holder.value().getType());
+        for (Item item : BuiltInRegistries.ITEM) {
+            var key = BuiltInRegistries.ITEM.getKey(item);
+            String id = key.toString();
+            String path = key.getPath();
+            String name = new ItemStack(item).getHoverName().getString();
 
-            if (!query.isEmpty() && !recipeId.toLowerCase(Locale.ROOT).contains(query) && !typeName.toLowerCase(Locale.ROOT).contains(query)) {
+            if (!query.isEmpty()
+                    && !name.toLowerCase(Locale.ROOT).contains(query)
+                    && !id.toLowerCase(Locale.ROOT).contains(query)) {
                 continue;
             }
 
-            displayLines.add("§b[" + typeName + "] §f" + holder.id().location().getPath());
-            displayLines.add("  §7ID: " + recipeId);
+            displayLines.add("§b[Item] §f" + name + " §7(" + path + ")");
+            displayLines.add("  §7ID: " + id);
             count++;
 
             if (count >= 80) {
-                displayLines.add("§7...showing first 80 recipes. Search to filter!");
+                displayLines.add("§7...showing first 80 entries. Search to filter!");
                 break;
             }
         }
         if (count == 0) {
-            displayLines.add("§cNo matching recipes found.");
+            displayLines.add("§cNo matching items found.");
         }
-    }
-
-    private String getReadableRecipeType(RecipeType<?> type) {
-        if (type == RecipeType.CRAFTING) return "Crafting";
-        if (type == RecipeType.SMELTING) return "Smelting";
-        if (type == RecipeType.BLASTING) return "Blasting";
-        if (type == RecipeType.SMOKING) return "Smoking";
-        if (type == RecipeType.CAMPFIRE_COOKING) return "Campfire";
-        if (type == RecipeType.STONECUTTING) return "Stonecutter";
-        if (type == RecipeType.SMITHING) return "Smithing";
-        return "Recipe";
     }
 
     private void buildBrewingLines(String query) {
@@ -198,25 +186,24 @@ public class GuideScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         int centerX = this.width / 2;
-        graphics.drawCenteredString(this.font, this.title, centerX, 12, 0xFFFFFF);
+        graphics.centeredText(this.font, this.title, centerX, 12, 0xFFFFFF);
 
         int listX = centerX - 165;
         int listY = 82;
         int listWidth = 327;
         int listHeight = this.height - 116;
 
-        // Dark background box for the guide text
         graphics.fill(listX - 4, listY - 4, listX + listWidth + 4, listY + listHeight, 0xAA000000);
 
         int visibleLines = getVisibleLineCount();
         for (int i = 0; i < visibleLines; i++) {
             int idx = i + scrollOffset;
             if (idx >= displayLines.size()) break;
-            graphics.drawString(this.font, displayLines.get(idx), listX, listY + (i * 11), 0xFFFFFF, false);
+            graphics.text(this.font, displayLines.get(idx), listX, listY + (i * 11), 0xFFFFFF, false);
         }
     }
 
